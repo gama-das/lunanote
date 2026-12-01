@@ -113,7 +113,7 @@ input[type="file"]{display:none;}
   <div class="moon-big" aria-hidden="true">🌙</div>
   <div class="brand">🌙 LunaNote ✨ <small>体調ノート ♡</small></div>
 </header>
-<div class="proto-banner">試作版 v21 です ― 履歴がスクロールできます ♡</div>
+<div class="proto-banner">試作版 v22 です ― カレンダーは量の絵文字で ♡</div>
 <nav class="tabs" id="tabbar">
   <button data-tab="record" class="active">✏️ 記録</button>
   <button data-tab="calendar">📅 カレンダー</button>
@@ -269,7 +269,7 @@ input[type="file"]{display:none;}
       </div>
       <div class="cal-grid" id="calGrid"></div>
       <div class="hint" id="calPeriodInfo" style="margin-top:6px;"></div>
-      <div class="hint" style="margin-top:4px;">🌸＝生理期間　始・終＝開始/終了日　💧×n＝量の段階（1 少ない〜4 とても多い）　⚡×n＝生理痛の段階（1 痛くない〜4 酷い）　💩＝お通じ（×nは回数）　😇＝便秘　・＝記録あり。日をタップすると下にその日の記録が出ます。</div>
+      <div class="hint" style="margin-top:4px;">🌸＝生理期間　始・終＝開始/終了日　💧×n＝量の段階（1 少ない〜4 とても多い）　⚡×n＝生理痛の段階（1 痛くない〜4 酷い）　🤭🙂😕😥＝お通じの量（多め・普通・少なめ・微量、1日1つ・いちばん新しい記録）　😇＝便秘（ある日は😇だけ）　💩＝量を選んでないお通じ　・＝記録あり。日をタップすると下にその日の記録が出ます。</div>
     </div>
     <div class="card">
       <h3 id="calDayTitle">選んだ日の記録</h3>
@@ -366,7 +366,7 @@ input[type="file"]{display:none;}
     </div>
     <div class="card">
       <h3>ℹ️ このアプリについて</h3>
-      <p class="hint">LunaNote 試作版 v21。記録データは端末のブラウザ（localStorage）にのみ保存され、サーバーには送られません。</p>
+      <p class="hint">LunaNote 試作版 v22。記録データは端末のブラウザ（localStorage）にのみ保存され、サーバーには送られません。</p>
     </div>
   </section>
 </main>
@@ -984,16 +984,21 @@ function renderCalendar(){
     var per = isPeriodDay(ds, info);
     var isStart = info.spans.some(function(s){ return s.start===ds; });
     var isEnd = info.spans.some(function(s){ return s.end===ds; });
-    var fl = null, pn = null, pc = 0, bp = false;
+    var fl = null, pn = null, bp = false, hasPoop = false, lastPoop = null;
     state.records.forEach(function(r){
       if(r.type==='period' && r.date===ds){ if(r.phase==='flow') fl = r.amount; if(r.phase==='pain') pn = r.level; }
-      else if(r.type==='poop' && r.date===ds){ if(r.amount==='benpi') bp = true; else pc++; }
+      else if(r.type==='poop' && r.date===ds){
+        hasPoop = true;
+        if(r.amount==='benpi') bp = true;
+        else if(r.amount && poopAmount(r.amount)){ if(!lastPoop || (r.time||'') >= (lastPoop.time||'')) lastPoop = r; }
+      }
     });
     var marks = '';
     if(fl) marks += '<span>💧×'+fl+'</span>';
     if(pn) marks += (marks?' ':'') + '<span class="cp">⚡×'+pn+'</span>';
-    if(pc && !bp) marks += (marks?' ':'') + '<span>💩' + (pc>1 ? '×'+pc : '') + '</span>';
     if(bp) marks += (marks?' ':'') + '<span>😇</span>';
+    else if(lastPoop) marks += (marks?' ':'') + '<span>'+poopAmount(lastPoop.amount).emoji+'</span>';
+    else if(hasPoop) marks += (marks?' ':'') + '<span>💩</span>';
     var cls = 'day' + (dimFlag?' dim':'') + (ds===todayStr()?' today':'') + (ds===ui.calSel?' sel':'') + (per?' period':'');
     cells.push('<div class="'+cls+'" data-day="'+ds+'"><div>'+ (+ds.split('-')[2]) +'</div>'
       + (per ? '<div class="pmark">🌸</div>' : '')
