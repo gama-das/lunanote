@@ -113,7 +113,7 @@ input[type="file"]{display:none;}
   <div class="moon-big" aria-hidden="true">🌙</div>
   <div class="brand">🌙 LunaNote ✨ <small>体調ノート ♡</small></div>
 </header>
-<div class="proto-banner">試作版 v23 です ― お通じは登録した分だけ ♡</div>
+<div class="proto-banner">試作版 v25 です ― 立ち上げは記録タブから ♡</div>
 <nav class="tabs" id="tabbar">
   <button data-tab="record" class="active">✏️ 記録</button>
   <button data-tab="calendar">📅 カレンダー</button>
@@ -366,7 +366,7 @@ input[type="file"]{display:none;}
     </div>
     <div class="card">
       <h3>ℹ️ このアプリについて</h3>
-      <p class="hint">LunaNote 試作版 v23。記録データは端末のブラウザ（localStorage）にのみ保存され、サーバーには送られません。</p>
+      <p class="hint">LunaNote 試作版 v25。記録データは端末のブラウザ（localStorage）にのみ保存され、サーバーには送られません。</p>
     </div>
   </section>
 </main>
@@ -375,6 +375,7 @@ input[type="file"]{display:none;}
 (function(){
 'use strict';
 var STORE_KEY = 'lunaNoteRecordsV1';
+var TAB_KEY = 'lunaNoteTabV1';
 var SYMPTOM_TAGS = ['頭痛','腹痛','のどの痛み','咳','鼻水','鼻づまり','だるさ','めまい','吐き気','肩こり','腰痛','股関節痛','発熱感','寒気','下痢','便秘','眠気'];
 var FLOW_LABELS = {1:'少ない', 2:'ふつう', 3:'多い', 4:'とても多い'};
 var PAIN_LABELS = {1:'痛くない', 2:'微痛', 3:'痛い', 4:'酷い'};
@@ -574,7 +575,7 @@ function buildChart(seriesList, opts){
 
 /* テスト・運用から参照できるコア */
 var LunaCore = {
-  STORE_KEY: STORE_KEY, SYMPTOM_TAGS: SYMPTOM_TAGS, POOP_AMOUNTS: POOP_AMOUNTS, POOP_STATES: POOP_STATES, poopAmount: poopAmount, poopState: poopState, migratePoopRecords: migratePoopRecords,
+  STORE_KEY: STORE_KEY, TAB_KEY: TAB_KEY, SYMPTOM_TAGS: SYMPTOM_TAGS, POOP_AMOUNTS: POOP_AMOUNTS, POOP_STATES: POOP_STATES, poopAmount: poopAmount, poopState: poopState, migratePoopRecords: migratePoopRecords,
   FLOW_LABELS: FLOW_LABELS, PAIN_LABELS: PAIN_LABELS, getSymTags: getSymTags, addSymTag: addSymTag, deleteSymTag: deleteSymTag, moveSymTagTo: moveSymTagTo,
   importOnakaData: importOnakaData, importSheetCsv: importSheetCsv,
   recordDays: recordDays,
@@ -582,7 +583,7 @@ var LunaCore = {
   addRecord: addRecord, getRecord: getRecord, updateRecord: updateRecord, deleteRecord: deleteRecord,
   byDate: byDate, ofType: ofType, onDate: onDate,
   periodInfo: periodInfo, isPeriodDay: isPeriodDay,
-  buildChart: buildChart, selectWeightAt: selectWeightAt, toggleGraphHist: toggleGraphHist,
+  buildChart: buildChart, selectWeightAt: selectWeightAt, toggleGraphHist: toggleGraphHist, restoreTab: restoreTab,
   dateStr: dateStr, todayStr: todayStr, parseDate: parseDate, addDays: addDays, diffDays: diffDays, esc: esc
 };
 if(typeof window!=='undefined') window.LunaCore = LunaCore;
@@ -604,7 +605,8 @@ var ui = {
   gDays: 90,
   histFilter: 'all',
   wSelId: null,
-  histOpen: { weight:false, bp:false, temp:false }
+  histOpen: { weight:false, bp:false, temp:false },
+  tab: 'record'
 };
 (function initCal(){ var d=new Date(); ui.calCursor = {y:d.getFullYear(), m:d.getMonth()}; })();
 
@@ -1094,7 +1096,15 @@ function renderHistory(){
 }
 
 /* ----- タブ ----- */
+function saveTab(name){ try{ sessionStorage.setItem(TAB_KEY, name); }catch(e){} }
+function restoreTab(){
+  var t = null;
+  try{ t = sessionStorage.getItem(TAB_KEY); }catch(e){}
+  if(t && t!=='record' && ['calendar','graph','history','data'].indexOf(t)>=0) switchTab(t);
+  return t;
+}
 function switchTab(name){
+  ui.tab = name; saveTab(name);
   var secs = document.querySelectorAll('section.tab');
   for(var i=0;i<secs.length;i++) secs[i].className = 'tab' + (secs[i].id==='tab-'+name ? ' active' : '');
   var bs = $('tabbar').querySelectorAll('button');
@@ -1318,6 +1328,7 @@ function init(){
     if(!window.confirm('元に戻せません。消してよいですか？')) return;
     state.records = []; save(); clearAllEditing(); renderAll(); toast('全部消しました');
   });
+  restoreTab();
   renderAll();
 }
 if(typeof document!=='undefined' && document.addEventListener){
